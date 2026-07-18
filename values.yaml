@@ -1,0 +1,85 @@
+# Defaults seguros — cada app override solo lo que necesita desde su propio values file.
+replicaCount: 1
+
+nameOverride: ""
+
+image:
+  repository: ""
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+containerPort: 8080
+
+env: []
+# - name: FOO
+#   value: bar
+
+# Passthrough genérico para necesidades específicas de cada app (p.ej. nginx necesita
+# emptyDir en /var/cache/nginx, /var/run, /tmp — un backend Python solo necesita /tmp).
+extraVolumes: []
+extraVolumeMounts: []
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
+
+# Non-root por default — mismo estándar de seguridad que nginx-app (k8s/base/deployment.yaml).
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+probes:
+  liveness:
+    path: /health
+    initialDelaySeconds: 10
+    periodSeconds: 10
+  readiness:
+    path: /health
+    initialDelaySeconds: 5
+    periodSeconds: 5
+
+serviceAccount:
+  create: true
+  annotations: {}
+
+service:
+  port: 80
+
+ingress:
+  enabled: false
+  path: /
+  pathType: Prefix
+  groupName: ""
+  order: null # requerido si 2+ apps comparten groupName y una de ellas usa un path catch-all
+  annotations: {}
+
+hpa:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+
+pdb:
+  enabled: false
+  minAvailable: 1
+
+# ExternalSecret opcional — sincroniza un secreto JSON completo de Secrets Manager a un
+# Secret de Kubernetes (dataFrom.extract: cada key del JSON se vuelve una key del Secret,
+# sin tener que listarlas una por una acá).
+externalSecret:
+  enabled: false
+  storeName: aws-secrets-manager
+  storeKind: ClusterSecretStore
+  remoteKey: ""
+  refreshInterval: 1h
