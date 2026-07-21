@@ -5,7 +5,12 @@ metadata:
   labels:
     {{- include "app-chart.labels" . | nindent 4 }}
 spec:
+  {{- if not .Values.hpa.enabled }}
+  # Omitido a propósito cuando el HPA está activo: si el chart fija spec.replicas y ArgoCD
+  # tiene selfHeal, cada vez que el HPA escala, ArgoCD lo detecta como drift y lo revierte al
+  # valor de Git, y el HPA lo vuelve a subir — loop infinito de creación/terminación de pods.
   replicas: {{ .Values.replicaCount }}
+  {{- end }}
   selector:
     matchLabels:
       {{- include "app-chart.selectorLabels" . | nindent 6 }}
